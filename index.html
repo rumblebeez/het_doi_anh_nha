@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Nunito', sans-serif;
+    overflow: hidden;
+    position: relative;
+  }
+
+  #canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .container {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 2rem;
+  }
+
+  .emoji-top {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    animation: bounce 1.5s ease-in-out infinite;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    color: #fff;
+    margin-bottom: 2.5rem;
+    text-shadow: 0 0 30px rgba(255,100,150,0.6);
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+
+  @keyframes glow {
+    from { text-shadow: 0 0 20px rgba(255,100,150,0.4); }
+    to   { text-shadow: 0 0 50px rgba(255,100,150,0.9), 0 0 80px rgba(255,50,100,0.4); }
+  }
+
+  .buttons {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 50px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+    transition: box-shadow 0.15s;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  #btn-yes {
+    background: linear-gradient(135deg, #ff6b9d, #ff3366);
+    color: #fff;
+    font-size: 1.2rem;
+    padding: 1rem 2.2rem;
+    box-shadow: 0 4px 20px rgba(255,60,110,0.5);
+    width: 130px;
+    height: 56px;
+    transform-origin: center;
+  }
+
+  #btn-no {
+    background: linear-gradient(135deg, #a78bfa, #7c3aed);
+    color: #fff;
+    font-size: 1.2rem;
+    padding: 1rem 2.2rem;
+    box-shadow: 0 4px 20px rgba(124,58,237,0.5);
+    width: 130px;
+    height: 56px;
+    transform-origin: center;
+  }
+
+  .btn:hover { filter: brightness(1.1); }
+  .btn:active { filter: brightness(0.9); }
+
+  #love-msg {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    animation: fadeIn 0.8s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.8); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  #love-msg .heart-big {
+    font-size: 5rem;
+    animation: heartbeat 0.8s ease-in-out infinite;
+  }
+
+  @keyframes heartbeat {
+    0%,100% { transform: scale(1); }
+    50%      { transform: scale(1.2); }
+  }
+
+  #love-msg p {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(1.6rem, 4.5vw, 2.5rem);
+    color: #fff;
+    margin-top: 1rem;
+    text-shadow: 0 0 40px rgba(255,100,150,0.8);
+    text-align: center;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div class="container" id="main-view">
+  <div class="emoji-top">🥺</div>
+  <h1>em đang dỗi anh à...</h1>
+  <div class="buttons">
+    <button class="btn" id="btn-yes">Đúng 😤</button>
+    <button class="btn" id="btn-no">Hong 💕</button>
+  </div>
+</div>
+
+<div class="container" id="love-msg">
+  <div class="heart-big">💖</div>
+  <p>anh thích iem nhìu lém&nbsp;💓</p>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+function resize() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const particles = [];
+const fireworks = [];
+let effectsActive = false;
+let flowerTimer, heartTimer, fw1Timer, fw2Timer;
+
+function randomColor() {
+  const cols = ['#ff6b9d','#ff3366','#ff85a1','#ffb3c6','#ffd6e0','#ff1493','#ff69b4','#ffcce5'];
+  return cols[Math.floor(Math.random() * cols.length)];
+}
+
+function spawnFlower() {
+  particles.push({
+    type: 'flower',
+    x: Math.random() * W, y: -30,
+    size: 12 + Math.random() * 14,
+    speed: 1 + Math.random() * 1.5,
+    drift: (Math.random() - 0.5) * 1.2,
+    rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 0.05,
+    color: randomColor(),
+    opacity: 0.8 + Math.random() * 0.2,
+  });
+}
+
+function spawnHeart() {
+  particles.push({
+    type: 'heart',
+    x: Math.random() * W, y: -30,
+    size: 10 + Math.random() * 18,
+    speed: 0.8 + Math.random() * 1.5,
+    drift: (Math.random() - 0.5) * 1.0,
+    rot: 0,
+    rotSpeed: (Math.random() - 0.5) * 0.03,
+    color: randomColor(),
+    opacity: 0.7 + Math.random() * 0.3,
+  });
+}
+
+function launchFirework(fromLeft) {
+  const x = fromLeft ? 0 : W;
+  const y = H;
+  const count = 18 + Math.floor(Math.random() * 12);
+  const color = randomColor();
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.random() * Math.PI * 1.1) - Math.PI * 0.55 + (fromLeft ? 0 : Math.PI);
+    const speed = 3 + Math.random() * 6;
+    fireworks.push({
+      x, y,
+      vx: Math.cos(angle) * speed * (fromLeft ? 1 : -1),
+      vy: Math.sin(angle) * speed - 3,
+      size: 8 + Math.random() * 10,
+      color, opacity: 1, life: 1,
+      decay: 0.012 + Math.random() * 0.012,
+      gravity: 0.12,
+    });
+  }
+}
+
+function startEffects() {
+  effectsActive = true;
+  flowerTimer = setInterval(spawnFlower, 600);
+  heartTimer  = setInterval(spawnHeart,  800);
+  fw1Timer    = setInterval(() => launchFirework(true),  1800);
+  fw2Timer    = setInterval(() => launchFirework(false), 2300);
+  for (let i = 0; i < 5; i++) {
+    setTimeout(() => { launchFirework(true); launchFirework(false); }, i * 300);
+  }
+}
+
+function drawHeart(cx, cy, size, color, opacity, rot) {
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.beginPath();
+  ctx.moveTo(0, -size * 0.3);
+  ctx.bezierCurveTo( size * 0.5, -size,  size, -size * 0.3, 0,  size * 0.5);
+  ctx.bezierCurveTo(-size, -size * 0.3, -size * 0.5, -size, 0, -size * 0.3);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFlower(cx, cy, size, color, opacity, rot) {
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  for (let i = 0; i < 5; i++) {
+    ctx.save();
+    ctx.rotate((Math.PI * 2 / 5) * i);
+    ctx.beginPath();
+    ctx.ellipse(0, -size * 0.5, size * 0.25, size * 0.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, size * 0.22, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffe066';
+  ctx.fill();
+  ctx.restore();
+}
+
+function animate() {
+  ctx.clearRect(0, 0, W, H);
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.y += p.speed; p.x += p.drift; p.rot += p.rotSpeed;
+    if (p.y > H + 40) { particles.splice(i, 1); continue; }
+    if (p.type === 'flower') drawFlower(p.x, p.y, p.size, p.color, p.opacity, p.rot);
+    else drawHeart(p.x, p.y, p.size, p.color, p.opacity, p.rot);
+  }
+
+  for (let i = fireworks.length - 1; i >= 0; i--) {
+    const f = fireworks[i];
+    f.x += f.vx; f.y += f.vy; f.vy += f.gravity;
+    f.life -= f.decay; f.opacity = f.life;
+    if (f.life <= 0) { fireworks.splice(i, 1); continue; }
+    drawHeart(f.x, f.y, f.size * f.life, f.color, f.opacity, 0);
+  }
+
+  requestAnimationFrame(animate);
+}
+animate();
+
+// ---- Button logic ----
+const btnYes   = document.getElementById('btn-yes');
+const btnNo    = document.getElementById('btn-no');
+const mainView = document.getElementById('main-view');
+const loveMsg  = document.getElementById('love-msg');
+
+let yesScale = 1.0;
+let noScale  = 1.0;
+
+btnYes.addEventListener('click', () => {
+  yesScale = Math.max(0.35, yesScale - 0.18);
+  noScale  = Math.min(2.2,  noScale  + 0.22);
+  btnYes.style.transform = `scale(${yesScale})`;
+  btnYes.style.opacity   = yesScale < 0.5 ? '0.4' : '1';
+  btnNo.style.transform  = `scale(${noScale})`;
+});
+
+btnNo.addEventListener('click', () => {
+  mainView.style.display = 'none';
+  loveMsg.style.display  = 'flex';
+  startEffects();
+});
+</script>
+</body>
+</html>
